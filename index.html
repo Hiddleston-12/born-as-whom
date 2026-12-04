@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>生而为谁 · 一场关于出生的抽签</title>
+<meta name="description" content="你被随机生在某一个国家、某一个家庭，然后带着这些，用十二个选择活完一生。五分钟一局的静态网页游戏。">
+<meta name="theme-color" content="#f4f0e8">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="生而为谁 · 一场关于出生的抽签">
+<meta property="og:description" content="抽一次出生，用十二个选择活完一生。纯静态，同种子可复现。">
+<meta property="og:image" content="assets/cover.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23b03a2e'/%3E%3Ctext x='32' y='44' font-family='serif' font-size='36' fill='%23f4f0e8' text-anchor='middle'%3E生%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-mode="">
+
+<!-- ── 封面 ───────────────────────────────────────── -->
+<section id="screen-cover" class="screen page is-active">
+  <header class="topbar">
+    <span class="mark"><b>●</b>&nbsp; 生而为谁</span>
+    <span class="mark">BORN AS WHOM &nbsp;·&nbsp; v0.2 &nbsp;·&nbsp; 2026.12</span>
+  </header>
+
+  <div class="cover">
+    <div class="kicker mono">一场关于出生的抽签</div>
+    <h1 class="title">生而为谁</h1>
+    <p class="title-sub">BORN AS WHOM</p>
+
+    <p class="lede">
+      <span>你被随机生在某一个国家、某一个家庭。</span>
+      <span>然后带着这些，用十几个选择活完一生。</span>
+    </p>
+
+    <button class="enter" id="enter-main">
+      <span class="enter-copy">
+        <span class="enter-main">抽一次出生</span>
+        <span class="enter-sub">随机地区、家庭、秘密与生死判定</span>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
+
+    <div class="specstrip" id="specstrip"></div>
+    <div id="seednote" class="seednote"></div>
+
+    <section class="cases">
+      <div class="cases-head">
+        <h2 class="cases-title">案例模式</h2>
+        <span class="mono">CASE · 02</span>
+      </div>
+      <p class="cases-note">固定剧本，属性与结局预设，不计入统计。不是再玩一次，是看一份东西。</p>
+
+      <div class="casegrid">
+        <button class="casecard plain" id="enter-case-a">
+          <span class="tag">案例 A · 不计入统计</span>
+          <span>
+            <span class="case-name">我</span>
+            <span class="case-sub">一份会动的简历</span>
+          </span>
+          <span class="case-foot"><span>7 幕 · 约 3 分钟</span><span aria-hidden="true">→</span></span>
+        </button>
+
+        <button class="casecard ink" id="enter-case-b">
+          <svg class="inkart" viewBox="0 0 560 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <defs>
+              <!-- 毛边：扰动边缘，不加高斯模糊，才有墨的边界 -->
+              <filter id="ink-edge" x="-35%" y="-35%" width="170%" height="170%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.026" numOctaves="4" seed="11" result="t"/>
+                <feDisplacementMap in="SourceGraphic" in2="t" scale="20" xChannelSelector="R" yChannelSelector="G"/>
+                <feGaussianBlur stdDeviation="0.5"/>
+              </filter>
+              <filter id="ink-mist" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="11"/>
+              </filter>
+            </defs>
+
+            <rect width="560" height="300" fill="#e8e0cd"/>
+
+            <!-- 远山 -->
+            <path d="M118 300 C 138 234 188 198 248 194 C 304 190 348 222 372 300 Z"
+                  fill="#8a8372" opacity=".32" filter="url(#ink-edge)"/>
+
+            <!-- 近山：两层浓墨 -->
+            <path d="M-20 300 C 12 244 56 208 112 204 C 170 200 212 238 228 300 Z"
+                  fill="#26210f" opacity=".86" filter="url(#ink-edge)"/>
+            <path d="M-20 300 C 6 266 36 246 72 244 C 112 242 144 268 156 300 Z"
+                  fill="#141109" opacity=".95" filter="url(#ink-edge)"/>
+
+            <!-- 雾带：把远山断开 -->
+            <ellipse cx="190" cy="268" rx="216" ry="13" fill="#e8e0cd" opacity=".52" filter="url(#ink-mist)"/>
+
+            <!-- 梅枝：从坡岸探出 -->
+            <g fill="none" stroke="#241f16" stroke-linecap="round" filter="url(#ink-edge)">
+              <path d="M-8 250 C 40 242 82 222 112 194 C 128 180 138 166 144 152" stroke-width="3.2"/>
+              <path d="M78 224 C 92 212 100 200 102 188" stroke-width="1.7"/>
+              <path d="M112 194 C 122 184 128 172 128 160" stroke-width="1.4"/>
+            </g>
+            <g fill="#a8342a">
+              <circle cx="102" cy="188" r="3.3" opacity=".92"/>
+              <circle cx="128" cy="160" r="3" opacity=".9"/>
+              <circle cx="144" cy="152" r="2.5" opacity=".85"/>
+              <circle cx="109" cy="180" r="1.7" opacity=".7"/>
+            </g>
+          </svg>
+
+          <span class="ink-footfade" aria-hidden="true"></span>
+
+          <span class="ink-card-top">
+            <span class="tag">案例 B · 不计入统计</span>
+            <span class="ink-quote">虚构演绎<br>非史传</span>
+          </span>
+
+          <span class="ink-body">
+            <span class="case-name">甄嬛</span>
+            <span class="ink-side">
+              <span class="seal" aria-hidden="true">嬛</span>
+            </span>
+          </span>
+
+          <span class="case-foot"><span>6 幕 · 约 3 分钟</span><span aria-hidden="true">→</span></span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>15+ &nbsp;·&nbsp; 数据为近似值，仅用于游戏<br>剧情为虚构演绎，不代表真实统计</span>
+      <span class="r">纯静态 &nbsp;·&nbsp; 零后端 &nbsp;·&nbsp; 不上传任何内容</span>
+    </footer>
+  </div>
+</section>
+
+<!-- ── 出生卡 ──────────────────────────────────────── -->
+<section id="screen-birth" class="screen page">
+  <header class="topbar">
+    <span class="mark"><b>●</b>&nbsp; 出生记录</span>
+    <span class="mark" id="birth-top">抽签结果</span>
+  </header>
+
+  <div class="birth-wrap">
+    <div class="birthcard" id="birth-content"></div>
+    <p class="birth-note" id="birth-note">你没有选择以上任何一项。</p>
+    <div class="actions center">
+      <button class="btn solid" id="btn-begin">开始 <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>数据为近似值，仅用于游戏</span>
+    <span class="r">判断与结果由种子派生</span>
+  </footer>
+</section>
+
+<!-- ── 游戏 ────────────────────────────────────────── -->
+<section id="screen-scene" class="screen page">
+  <div class="hud" id="hud" aria-label="角色状态"></div>
+  <main class="stage-area" id="stage-area"></main>
+  <div class="scene-foot" id="scene-foot"></div>
+</section>
+
+<!-- ── 结局 ────────────────────────────────────────── -->
+<section id="screen-ending" class="screen page">
+  <header class="topbar">
+    <span class="mark"><b>●</b>&nbsp; 生而为谁</span>
+    <span class="mark">结局 · 一局结束</span>
+  </header>
+
+  <div class="ending" id="ending"></div>
+
+  <footer class="foot">
+    <span>数据为近似值，仅用于游戏 &nbsp;·&nbsp; 15+<br>所有内容只存在这台设备上</span>
+    <span class="r">同种子可复现同一段人生</span>
+  </footer>
+</section>
+
+<noscript>
+  <div class="page" style="padding:40px 28px">
+    <p>这个页面需要 JavaScript。剧本与判定都在本地运行，没有任何数据会被上传。</p>
+  </div>
+</noscript>
+
+<script src="assets/data.js"></script>
+<script src="assets/game.js"></script>
+</body>
+</html>
