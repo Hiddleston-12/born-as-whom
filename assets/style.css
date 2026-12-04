@@ -105,6 +105,42 @@ button { font: inherit; color: inherit; }
 
 .topbar .mark b { color: var(--vermilion); font-weight: 400; }
 
+.topbar-right { display: flex; align-items: center; gap: 18px; }
+
+/* 音乐开关：小到几乎是页面的一部分，但随时能点掉 */
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: color 300ms var(--ease);
+}
+
+.audio-btn:hover,
+.audio-btn:focus-visible { color: var(--ink); }
+
+.audio-btn .adot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+  flex: none;
+  transition: background-color 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+.audio-btn[aria-pressed="true"] .adot { background: currentColor; box-shadow: none; }
+
+.hud-stage .audio-btn { margin-left: 2px; }
+
 /* ── 封面 ─────────────────────────────────── */
 .cover { padding-top: 64px; }
 
@@ -946,8 +982,9 @@ button { font: inherit; color: inherit; }
   .page { padding: 0 18px 80px; }
   .cover { padding-top: 40px; }
   .topbar { padding: 14px 0 12px; }
-  .topbar .mark:last-child { display: none; }
+  .topbar .js-version { display: none; }
   .topbar .mark:first-child { white-space: nowrap; }
+  .topbar-right { gap: 12px; }
   .casegrid { grid-template-columns: 1fr; }
   .casecard { min-height: 292px; }
   .casecard.ink .case-name { font-size: 24px; }

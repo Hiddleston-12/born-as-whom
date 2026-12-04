@@ -274,6 +274,7 @@
         <span class="hud-stage">
           ${S.mode === 'main' ? `<span class="chip">${esc(stageLabel)}</span>` : `<span class="chip">${esc(S.mode === 'A' ? '案例 A' : '案例 B')}</span>`}
           ${S.mode === 'main' ? `<span class="chip">${String(Math.min(S.seen, S.total)).padStart(2, '0')} / ${S.total}</span>` : ''}
+          ${audioBtnHtml()}
         </span>
       </div>
       <div class="hud-bars">
@@ -777,6 +778,7 @@
     S.stageIdx = 0;
     S.stageQueue = buildStage(0);
     history.replaceState(null, '', '#seed=' + sd);
+    startAudio('main');
     renderBirth();
   }
 
@@ -799,6 +801,7 @@
       where: c.birth.region + ' · ' + c.birth.place,
     };
     history.replaceState(null, '', location.pathname + location.search);
+    startAudio(id);
     renderBirth();
   }
 
@@ -853,6 +856,14 @@
   el.enterB?.addEventListener('click', () => startCase('B'));
   $('#btn-begin')?.addEventListener('click', beginRun);
 
+  /* 任意页面上的音乐开关 */
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest ? e.target.closest('.audio-btn') : null;
+    if (!btn) return;
+    if (window.BGM) window.BGM.toggle();
+    syncAudio();
+  });
+
   document.addEventListener('keydown', (e) => {
     const sc = screens.scene.classList.contains('is-active');
     if (!sc) return;
@@ -873,8 +884,35 @@
     }
   });
 
+  /* ── 背景音乐开关 ─────────────────────────── */
+  function audioOn() {
+    return window.BGM ? window.BGM.enabled : true;
+  }
+
+  function audioBtnHtml() {
+    const on = audioOn();
+    return `<button class="audio-btn" type="button" aria-pressed="${on}" title="背景音乐：${on ? '开' : '关'}"><span class="adot"></span><span class="alabel">音乐 ${on ? '开' : '关'}</span></button>`;
+  }
+
+  function syncAudio() {
+    const on = audioOn();
+    document.querySelectorAll('.audio-btn').forEach((b) => {
+      b.setAttribute('aria-pressed', String(on));
+      b.title = '背景音乐：' + (on ? '开' : '关');
+      const label = b.querySelector('.alabel');
+      if (label) label.textContent = '音乐 ' + (on ? '开' : '关');
+    });
+  }
+
+  function startAudio(modeId) {
+    if (!window.BGM) return;
+    window.BGM.setMode(modeId === 'B' ? 'ink' : 'main');
+    window.BGM.start();
+  }
+
   /* ── 启动 ─────────────────────────────────── */
   paintCover();
+  syncAudio();
 
   /* 调试入口：复现某个种子、或做批量检查时用。正常游玩不需要它。 */
   window.__sew = {
