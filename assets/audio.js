@@ -17,14 +17,9 @@
 
   /* 自动找的时候依次尝试（第一个存在的胜出） */
   const CANDIDATES = [
-    'assets/audio/bgm.mp3',
-    'assets/audio/bgm.m4a',
-    'assets/audio/bgm.ogg',
-    'assets/audio/bgm.wav',
-    'assets/bgm.mp3',
-    'assets/bgm.m4a',
-    'assets/bgm.ogg',
-    'assets/bgm.wav',
+    'assets/audio/video_20261204_221234.mp3',
+    'assets/audio/video_20261204_230339.m4a',
+    
   ];
 
   const VOLUME = 0.45; // 0–1，觉得吵就调小
