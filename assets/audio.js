@@ -1,37 +1,36 @@
 /* 生而为谁 — 背景音乐
  *
- * 只做一件事：循环播放你放在 assets 里的音乐文件。
- * 没有合成、没有音效、没有按剧情换曲——两条线是同一首。
- *
- * 用法：
- *   把文件放到 assets/audio/bgm.mp3（m4a / ogg / wav 也认），
- *   或者直接放 assets/bgm.mp3，会自动找到，不用改代码。
- *   文件名不是 bgm 的话，把下面的 TRACK 填上完整路径即可。
+ * 三条线各放一首，切换时会淡出淡入，不会硬切。
+ * 想换曲子：只改下面 TRACKS 里的路径就行，别的地方都不用动。
  */
 
 (() => {
   'use strict';
 
-  /* 留空 = 按下面的顺序自动找；填了就只用这个文件，例：'assets/audio/我的曲子.mp3' */
-  const TRACK = '';
+  /* ── 配置：三条线各用哪首 ──────────────────────
+   *   main  抽一次出生（抽签模式）
+   *   A     案例・我
+   *   B     案例・甄嬛
+   * 留空 = 借用 main 那首。文件放在 assets/audio/ 下。 */
+  const TRACKS = {
+    main: 'assets/audio/video_20261204_221234.mp3',
+    A: 'assets/audio/video_20261204_221234.mp3',
+    B: 'assets/audio/video_20261204_230339.mp3',
+  };
 
-  /* 自动找的时候依次尝试（第一个存在的胜出） */
-  const CANDIDATES = [
-    'assets/audio/video_20261204_221234.mp3',
-    'assets/audio/video_20261204_230339.m4a',
-    
-  ];
-
+  const ORDER = ['main', 'A', 'B'];
   const VOLUME = 0.45; // 0–1，觉得吵就调小
   const DEFAULT_ON = true; // 想默认静音改成 false
   const STORE = 'sheng-er-wei-shui:audio';
 
   let el = null;
-  let queue = [];
-  let cursor = 0;
+  let currentPath = '';
+  let mode = 'main';
   let started = false;
-  let fadeTimer = null;
   let enabled = readPref();
+  let rampTimer = null;
+  const checked = new Map(); // 路径 → 是否存在
+  const failed = new Set(); // 已经确认加载失败的路径
 
   function readPref() {
     try {
@@ -50,93 +49,122 @@
     } catch (_) {}
   }
 
-  /* 打开页面时就确定到底放哪一个文件。
-     http(s) 下用 HEAD 探测，一次并发就能确定，不依赖 <audio> 的报错时机；
-     file:// 下 fetch 不可用，直接交给 <audio> 自己逐个试。 */
-  async function pickTrack() {
-    if (TRACK) return TRACK;
-    if (!/^https?:$/.test(location.protocol)) return CANDIDATES[0];
-    /* 并发探测：一次往返就知道是哪一首；缺文件时开关也能立刻收起来 */
-    const checks = await Promise.all(
-      CANDIDATES.map((p) =>
-        fetch(p, { method: 'HEAD' })
-          .then((r) => r.ok)
-          .catch(() => false)
-      )
-    );
-    const i = checks.indexOf(true);
-    return i === -1 ? null : CANDIDATES[i];
+  function trackFor(m) {
+    return TRACKS[m] || TRACKS.main || '';
   }
 
-  function fadeTo(target) {
-    if (!el) return;
-    clearInterval(fadeTimer);
-    const from = el.volume;
-    const steps = 24;
-    let i = 0;
-    fadeTimer = setInterval(() => {
-      i += 1;
-      el.volume = Math.max(0, Math.min(1, from + (target - from) * (i / steps)));
-      if (i >= steps) {
-        clearInterval(fadeTimer);
-        if (target === 0) el.pause();
-      }
-    }, 55);
+  /* http 下用 HEAD 先确认文件在不在；file:// 没法探测，直接试 */
+  function exists(path) {
+    if (!path) return Promise.resolve(false);
+    if (!checked.has(path)) {
+      checked.set(
+        path,
+        /^https?:$/.test(location.protocol)
+          ? fetch(path, { method: 'HEAD' })
+              .then((r) => r.ok)
+              .catch(() => false)
+          : Promise.resolve(true)
+      );
+    }
+    return checked.get(path);
+  }
+
+  /* 当前这条线没有文件时，按 main → A → B 找一首能用的 */
+  async function pick(preferred) {
+    const seen = new Set();
+    for (const m of [preferred, ...ORDER]) {
+      const p = trackFor(m);
+      if (!p || seen.has(p)) continue;
+      seen.add(p);
+      if (await exists(p)) return p;
+    }
+    return null;
   }
 
   function noTrack() {
     document.body.classList.add('no-audio');
     console.info(
-      '[生而为谁] 没找到背景音乐。把音乐放到 assets/audio/bgm.mp3（m4a/ogg/wav 也可以），' +
-        '或在 assets/audio.js 里把 TRACK 设成你的文件路径。'
+      '[生而为谁] 没找到背景音乐。把 mp3 放到 assets/audio/，' +
+        '并在 assets/audio.js 顶部的 TRACKS 里填上文件名。'
     );
   }
 
-  /* file:// 下的兜底：当前这个加载不了就换下一个 */
-  function tryNext() {
-    cursor += 1;
-    if (cursor >= queue.length) return noTrack();
-    el.src = queue[cursor];
+  /* 音量渐变，ending 时会回调 */
+  function ramp(to, ms, done) {
+    if (!el) return;
+    clearInterval(rampTimer);
+    const from = el.volume;
+    const t0 = performance.now();
+    rampTimer = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k >= 1) {
+        clearInterval(rampTimer);
+        if (done) done();
+      }
+    }, 40);
+  }
+
+  function onError() {
+    failed.add(currentPath);
+    const next = ORDER.map(trackFor).find((p) => p && !failed.has(p));
+    if (!next) return noTrack();
+    currentPath = next;
+    el.src = next;
     if (started && enabled) el.play().catch(() => {});
   }
 
-  function createEl(src) {
+  /* 换曲：先淡出，换 src，再淡入 */
+  function switchTrack(path) {
+    if (!el || !path || path === currentPath) return;
+    const swap = () => {
+      currentPath = path;
+      el.src = path;
+      if (started && enabled) {
+        el.play().catch(() => {});
+        ramp(VOLUME, 900);
+      }
+    };
+    if (el.volume > 0.02) ramp(0, 320, swap);
+    else swap();
+  }
+
+  const ready = pick(mode).then((path) => {
+    if (!path) {
+      noTrack();
+      return false;
+    }
     el = new Audio();
     el.loop = true; // 循环播放
     el.preload = 'auto';
     el.volume = 0;
-    el.addEventListener('error', tryNext);
+    el.addEventListener('error', onError);
     el.addEventListener('playing', () => {
       document.body.classList.remove('no-audio');
-      if (enabled) fadeTo(VOLUME);
+      if (enabled) ramp(VOLUME, 700);
     });
-    queue = TRACK ? [TRACK] : CANDIDATES.slice();
-    cursor = Math.max(0, queue.indexOf(src));
-    el.src = src;
-  }
-
-  const resolved = pickTrack().then((src) => {
-    if (!src) {
-      noTrack();
-      return false;
-    }
-    try {
-      createEl(src);
-    } catch (_) {
-      noTrack();
-      return false;
-    }
+    el.src = path;
+    currentPath = path;
     return true;
   });
 
   /* ── 对外接口 ─────────────────────────────── */
 
+  /* 进入某条线时调用：会按 TRACKS 换曲（同一条线不会重新开始） */
+  function setMode(m) {
+    mode = m || 'main';
+    ready.then((ok) => {
+      if (!ok) return;
+      const want = trackFor(mode);
+      if (want && want !== currentPath) switchTrack(want);
+    });
+  }
+
   function start() {
     if (!enabled) return;
-    resolved.then((ok) => {
+    ready.then((ok) => {
       if (!ok || !el) return;
       started = true;
-      /* play() 失败分两种：文件有问题 → error 事件接管；被策略拦 → 等下一次点击 */
       el.play().catch(() => {});
     });
   }
@@ -145,10 +173,10 @@
     enabled = !enabled;
     savePref();
     if (!enabled) {
-      fadeTo(0);
+      ramp(0, 500, () => el && el.pause());
     } else {
       start();
-      if (el && !el.paused) fadeTo(VOLUME);
+      if (el && !el.paused) ramp(VOLUME, 500);
     }
     return enabled;
   }
@@ -162,6 +190,7 @@
 
   window.BGM = {
     start,
+    setMode,
     toggle,
     get enabled() {
       return enabled;
@@ -172,8 +201,8 @@
     get level() {
       return el ? el.volume : 0;
     },
-    get source() {
-      return el ? el.currentSrc || el.src : '';
+    get track() {
+      return currentPath;
     },
   };
 })();
