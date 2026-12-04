@@ -15,7 +15,7 @@
   /* 留空 = 按下面的顺序自动找；填了就只用这个文件，例：'assets/audio/我的曲子.mp3' */
   const TRACK = '';
 
-  /* 找不到时依次尝试的路径（第一种命中就停） */
+  /* 自动找的时候依次尝试（第一个存在的胜出） */
   const CANDIDATES = [
     'assets/audio/bgm.mp3',
     'assets/audio/bgm.m4a',
@@ -55,6 +55,24 @@
     } catch (_) {}
   }
 
+  /* 打开页面时就确定到底放哪一个文件。
+     http(s) 下用 HEAD 探测，一次并发就能确定，不依赖 <audio> 的报错时机；
+     file:// 下 fetch 不可用，直接交给 <audio> 自己逐个试。 */
+  async function pickTrack() {
+    if (TRACK) return TRACK;
+    if (!/^https?:$/.test(location.protocol)) return CANDIDATES[0];
+    /* 按顺序探测，第一个存在的就停：文件叫什么都能找到，也不用改代码 */
+    for (const p of CANDIDATES) {
+      try {
+        const r = await fetch(p, { method: 'HEAD' });
+        if (r.ok) return p;
+      } catch (_) {
+        /* 网络异常就试下一个 */
+      }
+    }
+    return null;
+  }
+
   function fadeTo(target) {
     if (!el) return;
     clearInterval(fadeTimer);
@@ -79,6 +97,7 @@
     );
   }
 
+  /* file:// 下的兜底：当前这个加载不了就换下一个 */
   function tryNext() {
     cursor += 1;
     if (cursor >= queue.length) return noTrack();
@@ -86,8 +105,7 @@
     if (started && enabled) el.play().catch(() => {});
   }
 
-  function ensure() {
-    if (el) return el;
+  function createEl(src) {
     el = new Audio();
     el.loop = true; // 循环播放
     el.preload = 'auto';
@@ -98,19 +116,34 @@
       if (enabled) fadeTo(VOLUME);
     });
     queue = TRACK ? [TRACK] : CANDIDATES.slice();
-    cursor = 0;
-    el.src = queue[0];
-    return el;
+    cursor = Math.max(0, queue.indexOf(src));
+    el.src = src;
   }
+
+  const resolved = pickTrack().then((src) => {
+    if (!src) {
+      noTrack();
+      return false;
+    }
+    try {
+      createEl(src);
+    } catch (_) {
+      noTrack();
+      return false;
+    }
+    return true;
+  });
 
   /* ── 对外接口 ─────────────────────────────── */
 
   function start() {
     if (!enabled) return;
-    const a = ensure();
-    started = true;
-    /* play() 的失败分两种：没这个文件 → error 事件接管；被策略拦 → 等下一次点击 */
-    a.play().catch(() => {});
+    resolved.then((ok) => {
+      if (!ok || !el) return;
+      started = true;
+      /* play() 失败分两种：文件有问题 → error 事件接管；被策略拦 → 等下一次点击 */
+      el.play().catch(() => {});
+    });
   }
 
   function toggle() {
@@ -131,11 +164,6 @@
     if (document.hidden) el.pause();
     else if (enabled) el.play().catch(() => {});
   });
-
-  /* 页面一加载就先探一次文件：没有音乐时，开关直接不出现 */
-  try {
-    ensure();
-  } catch (_) {}
 
   window.BGM = {
     start,
