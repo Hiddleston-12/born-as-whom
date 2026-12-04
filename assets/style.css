@@ -141,6 +141,9 @@ button { font: inherit; color: inherit; }
 
 .hud-stage .audio-btn { margin-left: 2px; }
 
+/* 没有音乐文件时，开关不显示 */
+body.no-audio .audio-btn { display: none; }
+
 /* ── 封面 ─────────────────────────────────── */
 .cover { padding-top: 64px; }
 

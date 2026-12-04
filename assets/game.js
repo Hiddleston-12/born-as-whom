@@ -778,7 +778,7 @@
     S.stageIdx = 0;
     S.stageQueue = buildStage(0);
     history.replaceState(null, '', '#seed=' + sd);
-    startAudio('main');
+    startAudio();
     renderBirth();
   }
 
@@ -801,7 +801,7 @@
       where: c.birth.region + ' · ' + c.birth.place,
     };
     history.replaceState(null, '', location.pathname + location.search);
-    startAudio(id);
+    startAudio();
     renderBirth();
   }
 
@@ -904,10 +904,8 @@
     });
   }
 
-  function startAudio(modeId) {
-    if (!window.BGM) return;
-    window.BGM.setMode(modeId === 'B' ? 'ink' : 'main');
-    window.BGM.start();
+  function startAudio() {
+    if (window.BGM) window.BGM.start();
   }
 
   /* ── 启动 ─────────────────────────────────── */
