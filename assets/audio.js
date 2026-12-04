@@ -61,16 +61,16 @@
   async function pickTrack() {
     if (TRACK) return TRACK;
     if (!/^https?:$/.test(location.protocol)) return CANDIDATES[0];
-    /* 按顺序探测，第一个存在的就停：文件叫什么都能找到，也不用改代码 */
-    for (const p of CANDIDATES) {
-      try {
-        const r = await fetch(p, { method: 'HEAD' });
-        if (r.ok) return p;
-      } catch (_) {
-        /* 网络异常就试下一个 */
-      }
-    }
-    return null;
+    /* 并发探测：一次往返就知道是哪一首；缺文件时开关也能立刻收起来 */
+    const checks = await Promise.all(
+      CANDIDATES.map((p) =>
+        fetch(p, { method: 'HEAD' })
+          .then((r) => r.ok)
+          .catch(() => false)
+      )
+    );
+    const i = checks.indexOf(true);
+    return i === -1 ? null : CANDIDATES[i];
   }
 
   function fadeTo(target) {
