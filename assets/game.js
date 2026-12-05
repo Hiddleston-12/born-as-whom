@@ -480,18 +480,20 @@
     const sc = item;
     el.stageArea.innerHTML = `
       <div class="scene-body">
-        <div class="scene-label fade-up"><span class="mono">${esc(item.stage)} · ${item.age} 岁</span></div>
+        <div class="scene-label fade-up"><span class="mono">${esc(item.stage)} · ${item.age} 岁${item.where ? ' · ' + esc(item.where) : ''}</span></div>
         <p class="scene-text fade-up" aria-live="polite">${esc(sc.text)}</p>
         <div class="opts" role="group" aria-label="选择">
           ${sc.opts
-            .map(
-              (o, i) => `<button class="opt" data-opt="${i}">
+            .map((o, i) => {
+              const lk = isLocked(o);
+              return `<button class="opt" data-opt="${i}" ${lk ? 'disabled aria-disabled="true"' : ''}>
                 <span class="idx">${String(i + 1).padStart(2, '0')}</span>
                 <span class="txt">${esc(o.t)}</span>
-              </button>`
-            )
+                ${lk ? `<span class="lockwhy">${esc(o.lockReason || '')}</span>` : ''}
+              </button>`;
+            })
             .join('')}
-          <div class="hint">按 1 – ${sc.opts.length} 或点击选择</div>
+          <div class="hint">按 1 – ${sc.opts.filter((o) => !isLocked(o)).length} 或点击选择</div>
         </div>
       </div>
     `;
@@ -579,17 +581,14 @@
           <span class="mono">${esc(c.tag)}</span>
         </div>
 
-        <div class="shape" style="border-top:0">
-          <div class="mono" style="margin-bottom:10px">${esc(c.end.heading)}</div>
-          <div class="name">${esc(c.end.title)}</div>
-        </div>
-
-        <div class="progress-list">
-          ${c.end.lines.map((l, i) => `<div class="progress-line"><span class="idx">${String(i + 1).padStart(2, '0')}</span>${esc(l)}</div>`).join('')}
+        <div class="shape" style="border-top:0;padding-top:34px">
+          <div class="mono" style="margin-bottom:12px">${esc(c.end.heading)}</div>
+          <div class="name" style="font-size:clamp(23px,3.1vw,33px);line-height:1.75">${esc(c.end.title).split('\n').join('<br>')}</div>
         </div>
 
         ${statsBlock()}
-        ${roadsBlock()}
+
+        <p class="epitaph">${esc(c.end.closing)}</p>
 
         <div class="end-actions">
           <button class="btn solid" id="btn-home">${D.ui.againCase}</button>
