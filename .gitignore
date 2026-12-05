@@ -1,0 +1,8 @@
+# 个人文件：只留在本地，不进仓库、也不会被 Pages 发出去
+born.docx
+Chinese CV*.pdf
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
